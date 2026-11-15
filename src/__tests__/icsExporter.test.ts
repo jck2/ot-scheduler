@@ -156,7 +156,7 @@ describe('buildProviderIcs', () => {
   });
 });
 
-describe('buildScheduleZipFiles — all-in-one calendar', () => {
+describe('buildScheduleZipFiles — combined other-providers calendar', () => {
   const roster = [student('Ana', 'Brown', 'a'), student('Ben', 'Cole', 'b')];
   const own = [session('s1', 'Monday', 540, ['a']), session('s2', 'Tuesday', 600, ['b'])];
   const sonja: ProviderSchedule = {
@@ -164,6 +164,13 @@ describe('buildScheduleZipFiles — all-in-one calendar', () => {
     sheetName: 'Speech-Sonja Douglas',
     sessions: [
       { day: 'Wednesday', startTime: 540, endTime: 570, studentNames: ['Ana'], rawText: 'x' },
+    ],
+  };
+  const abby: ProviderSchedule = {
+    providerName: 'Speech-Abby Hassman',
+    sheetName: 'Speech-Abby Hassman',
+    sessions: [
+      { day: 'Thursday', startTime: 540, endTime: 570, studentNames: ['Ben'], rawText: 'x' },
     ],
   };
   const outsider: ProviderSchedule = {
@@ -175,28 +182,37 @@ describe('buildScheduleZipFiles — all-in-one calendar', () => {
   };
   const count = (ics: string) => (ics.match(/BEGIN:VEVENT/g) ?? []).length;
 
-  it('adds one file holding every event from the separate calendars', () => {
-    const files = buildScheduleZipFiles(own, roster, [sonja, outsider], null, DEFAULT_CONFIG, NOW);
+  it('combines the OTHER providers only and leaves the user herself out', () => {
+    const files = buildScheduleZipFiles(own, roster, [sonja, abby, outsider], null, DEFAULT_CONFIG, NOW);
     expect(Object.keys(files).sort()).toEqual(
-      ['All-Schedules.ics', 'Amanda-Huang.ics', 'READ ME FIRST.txt', 'Speech-Sonja-Douglas.ics'].sort()
+      [
+        'Amanda-Huang.ics',
+        'Other-Providers.ics',
+        'READ ME FIRST.txt',
+        'Speech-Abby-Hassman.ics',
+        'Speech-Sonja-Douglas.ics',
+      ].sort()
     );
-    const combined = strFromU8(files['All-Schedules.ics']);
-    expect(count(combined)).toBe(3); // 2 own + 1 Sonja; Rosa has no roster students
-    expect(combined).toContain('SUMMARY:OT: Ana B.');
+    const combined = strFromU8(files['Other-Providers.ics']);
+    expect(count(combined)).toBe(2); // Sonja + Abby; Amanda's own 2 are excluded, Rosa unmatched
     expect(combined).toContain('SUMMARY:Sonja: Ana');
+    expect(combined).toContain('SUMMARY:Abby: Ben');
+    expect(combined).not.toContain('OT:'); // the user's own sessions are filtered out
     expect(combined.match(/BEGIN:VCALENDAR/g)).toHaveLength(1);
-    expect(combined.match(/BEGIN:VTIMEZONE/g)).toHaveLength(1);
     const uids = [...combined.matchAll(/^UID:(.+)$/gm)].map((m) => m[1]);
-    expect(new Set(uids).size).toBe(3);
+    expect(new Set(uids).size).toBe(2);
+    // The user's own calendar still exists as its own file, with her sessions.
+    expect(strFromU8(files['Amanda-Huang.ics'])).toContain('SUMMARY:OT: Ana B.');
     const readme = strFromU8(files['READ ME FIRST.txt']);
-    expect(readme).toContain('All-Schedules.ics');
-    expect(readme).toMatch(/not both/i);
+    expect(readme).toContain('Other-Providers.ics');
+    expect(readme).toMatch(/NOT in this file/);
   });
 
-  it('skips the all-in-one file when there is only the user\'s own calendar', () => {
-    const files = buildScheduleZipFiles(own, roster, [outsider], null, DEFAULT_CONFIG, NOW);
-    expect(Object.keys(files).sort()).toEqual(['Amanda-Huang.ics', 'READ ME FIRST.txt']);
-    expect(strFromU8(files['READ ME FIRST.txt'])).not.toContain('ALL-IN-ONE');
+  it('skips the combined file when there is only one other provider', () => {
+    const files = buildScheduleZipFiles(own, roster, [sonja, outsider], null, DEFAULT_CONFIG, NOW);
+    expect(Object.keys(files).sort()).toEqual(
+      ['Amanda-Huang.ics', 'READ ME FIRST.txt', 'Speech-Sonja-Douglas.ics'].sort()
+    );
   });
 });
 

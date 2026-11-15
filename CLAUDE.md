@@ -247,10 +247,14 @@ need a re-upload to fully fix.
   contents and `exportAllSchedulesZip` downloads them: one `.ics` per calendar —
   the user's own first, then every other provider in `providerSchedules` that has ≥1
   roster student (the user's own `amandaSheetName` sheet is skipped — her file comes
-  from the built `sessions`) — plus an **all-in-one `All-Schedules.ics`** holding every
-  one of those events in a single calendar (only when there are 2+ calendars), plus a
-  `READ ME FIRST.txt` telling her to import EITHER the separate files OR the all-in-one
-  file, never both (duplicates). Zipped into `schedules.zip` via **fflate** (`zipSync`).
+  from the built `sessions`) — plus a combined **`Other-Providers.ics`** holding every
+  *other* provider's events in one calendar (built only when there are **2+ other
+  providers**). **The user's own OT sessions are deliberately excluded from the combined
+  file** (she asked to be filtered out of it) — her own calendar stays as its own
+  separate `.ics` only. A `READ ME FIRST.txt` tells her to import EITHER the separate
+  per-provider files OR `Other-Providers.ics` for the other providers (never both —
+  duplicates), and to import her own file either way. Zipped into `schedules.zip` via
+  **fflate** (`zipSync`).
   Own events are titled `OT: <First L.>`; other providers' `<provider first name>:
   <student first name>` (last initial only when a first name is shared on the roster).
   The recurrence anchor is this week's Monday on a weekday export, next Monday on a

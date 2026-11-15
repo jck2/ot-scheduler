@@ -354,27 +354,32 @@ function longDate(d: Date): string {
 
 // Plain-text setup guide bundled in the zip. Human-facing, so it's written in normal
 // prose (not the terse style used in chat). `calendarFiles` is [filename, label] pairs;
-// `combinedFile` is the all-in-one file's name, when the zip has one.
+// `combinedFile` is the all-other-providers file's name (when the zip has one) and
+// `ownFile` is the user's own calendar file, kept separate from the combined file.
 export function buildReadme(
   calendarFiles: [string, string][],
   now: Date,
   start: Date,
   end: Date,
-  combinedFile?: string
+  combinedFile?: string,
+  ownFile?: string
 ): string {
   const fileList = calendarFiles.map(([file, label]) => `  - ${file}  (${label})`).join('\n');
   const combinedSection = combinedFile
     ? `
-Plus one ALL-IN-ONE file with every session above in a single calendar:
+Plus one combined file with EVERY OTHER PROVIDER's sessions in a single calendar:
   - ${combinedFile}
+Your own sessions are NOT in this file${ownFile ? ` — they stay in ${ownFile}` : ''}.
 
-Pick ONE way to import, not both, or every session will show up twice:
-  A) The separate files, one calendar per person. You can show or hide each
-     person on their own.
-  B) Only ${combinedFile}, everything in one calendar. Quicker to set up, and
-     there's just one calendar to delete when you re-export.
-In the all-in-one file, your own sessions start with "OT:" and each other
-provider's sessions start with their first name (e.g. "Sonja: Ana").
+Pick ONE way to import the other providers, not both, or their sessions show up
+twice:
+  A) The separate per-provider files, one calendar each. You can show or hide
+     each provider on their own.
+  B) Only ${combinedFile}, all the other providers in one calendar. Quicker to
+     set up, and just one calendar to delete when you re-export.
+Either way, import ${ownFile ?? 'your own file'} too for your own schedule. In
+${combinedFile}, each provider's sessions start with their first name
+(e.g. "Sonja: Ana").
 `
     : '';
   return `OT SCHEDULE — CALENDAR FILES
@@ -441,12 +446,14 @@ yourself in step 1.
 `;
 }
 
-export const COMBINED_FILE_BASE = 'All-Schedules';
+export const COMBINED_FILE_BASE = 'Other-Providers';
 
 // The zip's contents: one .ics per calendar (the provider's own schedule first, then
 // one for each other provider in the master workbook with ≥1 roster student), an
-// all-in-one .ics holding every one of those events (only when there are 2+
-// calendars — with just one it would duplicate that file), and a README.
+// all-in-one .ics combining every OTHER provider's events — the user's own sessions
+// are deliberately left out of it, so she can import it beside her own calendar
+// without her OT sessions being duplicated (only built when there are 2+ other
+// providers; with one it would just duplicate that provider's file) — and a README.
 export function buildScheduleZipFiles(
   sessions: ScheduledSession[],
   students: Student[],
@@ -459,7 +466,8 @@ export function buildScheduleZipFiles(
   const files: Record<string, Uint8Array> = {};
   const used = new Set<string>();
   const calendarFiles: [string, string][] = [];
-  const allEvents: IcsEvent[] = [];
+  const otherEvents: IcsEvent[] = []; // every other provider's events, NOT the user's own
+  let otherCount = 0;
 
   // The user's own schedule.
   const own = ownEvents(sessions, students);
@@ -467,7 +475,6 @@ export function buildScheduleZipFiles(
   const ownName = uniqueFileName(ownLabel, used);
   files[ownName] = strToU8(buildCalendar(own, termStart, termEnd, now));
   calendarFiles.push([ownName, `your schedule — ${ownLabel}`]);
-  allEvents.push(...own);
 
   // Every other provider from the master workbook.
   for (const ps of providerSchedules) {
@@ -478,17 +485,21 @@ export function buildScheduleZipFiles(
     const name = uniqueFileName(ps.providerName || ps.sheetName, used);
     files[name] = strToU8(buildCalendar(events, termStart, termEnd, now));
     calendarFiles.push([name, ps.providerName || ps.sheetName]);
-    allEvents.push(...events);
+    otherEvents.push(...events);
+    otherCount++;
   }
 
+  // All-in-one of the OTHER providers only (she keeps her own calendar separate).
   let combinedName: string | undefined;
-  if (calendarFiles.length > 1) {
+  if (otherCount > 1) {
     combinedName = uniqueFileName(COMBINED_FILE_BASE, used);
-    files[combinedName] = strToU8(buildCalendar(allEvents, termStart, termEnd, now));
+    files[combinedName] = strToU8(buildCalendar(otherEvents, termStart, termEnd, now));
   }
 
   const { start, end } = recurrenceWindow(termStart, termEnd, now);
-  files['READ ME FIRST.txt'] = strToU8(buildReadme(calendarFiles, now, start, end, combinedName));
+  files['READ ME FIRST.txt'] = strToU8(
+    buildReadme(calendarFiles, now, start, end, combinedName, ownName)
+  );
   return files;
 }
 
