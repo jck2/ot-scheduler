@@ -33,6 +33,16 @@ const FIRST_NAME_ALIASES = new Map<string, string>([
   ['malu', 'magritte'],
 ]);
 
+// Filler words that can trail a name in a schedule cell but are not part of a last
+// name or last initial — positional markers ("push in", "pull out") and frequency
+// annotations ("1x", "3x"). They are stripped from the disambiguating "rest" so a
+// token like "Aqeela push in" still resolves on the first name, while a genuine
+// last name / initial ("Saniyah B") is kept and must agree.
+const REST_FILLER_TOKENS = new Set([
+  'in', 'out', 'and', 'the', 'a', 'an', 'of', 'for', 'to', 'with',
+  '1x', '2x', '3x', '4x', '5x',
+]);
+
 export function buildNameIndex(students: Student[]): NameIndex {
   const firstNameIndex = new Map<string, Student[]>();
   const fullNameIndex = new Map<string, Student>();
@@ -96,7 +106,16 @@ export function matchExternalName(rawName: string, index: NameIndex): string[] {
   // First name (exact word, or the first word of a longer token like "Asa D").
   const words = cleaned.split(/\s+/);
   const firstWord = words[0].replace(/\.$/, '');
-  const rest = words.slice(1).join(' ').replace(/\./g, '').trim();
+  // The "rest" is a last name or last initial that disambiguates the first name
+  // ("Asa D" → Demby). Drop subject / placeholder words (ELA, Math, push, …) so a
+  // token like "Aiden ELA" still resolves on the first name alone — only a genuine
+  // last name or last initial should constrain which student matches.
+  const rest = words
+    .slice(1)
+    .map((w) => w.replace(/\./g, ''))
+    .filter((w) => w.length > 0 && !NON_STUDENT_TOKENS.has(w) && !REST_FILLER_TOKENS.has(w))
+    .join(' ')
+    .trim();
   // Resolve a go-by alias ("malu" → "magritte") before the first-name lookup so an
   // aliased token matches the roster student the same as her real first name would.
   const aliasedFirst = FIRST_NAME_ALIASES.get(firstWord) ?? firstWord;
@@ -104,15 +123,21 @@ export function matchExternalName(rawName: string, index: NameIndex): string[] {
     firstNameIndex.get(FIRST_NAME_ALIASES.get(cleaned) ?? cleaned) ??
     (aliasedFirst.length >= 2 ? firstNameIndex.get(aliasedFirst) : undefined);
   if (byFirst && byFirst.length > 0) {
-    if (byFirst.length === 1) return [byFirst[0].osisNumber];
-    // Multiple students share this first name (e.g. two "Asa"s). Use the rest of
-    // the token — a last name or last initial ("Asa D" → Demby, "Asa P" → Penrose)
-    // — to narrow it down. If nothing narrows it, fall back to all matches.
+    // When the token carries a last name or last initial, it must agree with the
+    // candidate's last name — and this holds even when only one roster student
+    // shares the first name. Two tokens like "<First> M" and "<First> B" must NOT
+    // both collapse onto a lone roster "<First> M<...>": only the one whose last
+    // initial agrees resolves; the other falls through and stays unresolved rather
+    // than matching the wrong student. With no disambiguating rest, every
+    // same-first-name student matches (e.g. "Asa" → both Asas).
     if (rest) {
       const narrowed = byFirst.filter((s) => lastNameMatches(s.lastName, rest));
       if (narrowed.length >= 1) return narrowed.map((s) => s.osisNumber);
+      // rest contradicts every candidate's last name → not a first-name match;
+      // fall through to the initials / prefix branches instead of forcing a match.
+    } else {
+      return byFirst.map((s) => s.osisNumber);
     }
-    return byFirst.map((s) => s.osisNumber);
   }
 
   const stripped = cleaned.replace(/\./g, '');

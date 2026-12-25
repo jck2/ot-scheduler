@@ -100,6 +100,35 @@ describe('overlayMatcher — prefix fallback, not substring', () => {
   });
 });
 
+describe('overlayMatcher — a lone first name must still agree on the last initial', () => {
+  // Only ONE roster student shares the first name "Jordan". The old matcher
+  // returned that student for ANY "Jordan …" token, so "Jordan M" and "Jordan B"
+  // both collapsed onto "Jordan Mills" — showing the same student twice for a group
+  // that actually held two different people. A contradicting last name / initial
+  // must now block the match instead of forcing it. (Names here are invented.)
+  const loneIndex = buildNameIndex([s('Jordan', 'Mills', 'jm1')]);
+  const m = (name: string) => matchExternalName(name, loneIndex);
+
+  it('"Jordan M" resolves to the lone Jordan Mills', () => {
+    expect(m('Jordan M')).toEqual(['jm1']);
+  });
+  it('"Jordan M (3x)" (with a frequency annotation) still resolves to Jordan Mills', () => {
+    expect(m('Jordan M (3x)')).toEqual(['jm1']);
+  });
+  it('"Jordan B" does NOT collapse onto the lone Jordan Mills', () => {
+    expect(m('Jordan B')).toEqual([]);
+  });
+  it('"Jordan Brooks" (a contradicting full last name) does NOT match Jordan Mills', () => {
+    expect(m('Jordan Brooks')).toEqual([]);
+  });
+  it('a bare "Jordan" still matches the only Jordan on the roster', () => {
+    expect(m('Jordan')).toEqual(['jm1']);
+  });
+  it('"Jordan Mills" (full name) matches', () => {
+    expect(m('Jordan Mills')).toEqual(['jm1']);
+  });
+});
+
 describe('overlayMatcher — go-by name aliases', () => {
   it('"Malu" resolves to Magritte Mittnacht (same student, different name)', () => {
     expect(match('Malu')).toEqual(['a9']);

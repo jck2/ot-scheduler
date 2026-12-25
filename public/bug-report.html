@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OT Schedule Builder — Report a Bug</title>
+  <style>
+    :root {
+      --indigo: #4f46e5;
+      --indigo-dark: #4338ca;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-500: #6b7280;
+      --gray-700: #374151;
+      --gray-900: #111827;
+      --red: #dc2626;
+      --green: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-900);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--indigo);
+      color: #fff;
+      padding: 14px 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    header p { margin: 2px 0 0; font-size: 13px; color: #c7d2fe; }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+    .intro {
+      font-size: 14px;
+      color: var(--gray-700);
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-700);
+      margin: 16px 0 4px;
+    }
+    label .req { color: var(--red); }
+    label .hint { font-weight: 400; color: var(--gray-500); }
+    input[type="text"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-family: inherit;
+      border: 1px solid var(--gray-300);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--gray-900);
+    }
+    input[type="text"]:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79,70,229,0.15);
+    }
+    textarea { resize: vertical; min-height: 68px; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; }
+    .row > div { flex: 1 1 200px; }
+    .invalid { border-color: var(--red) !important; }
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 24px;
+    }
+    button {
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      padding: 10px 16px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    button.primary { background: var(--indigo); color: #fff; }
+    button.primary:hover { background: var(--indigo-dark); }
+    button.secondary { background: #fff; color: var(--gray-700); border-color: var(--gray-300); }
+    button.secondary:hover { background: var(--gray-100); }
+    .status {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--green);
+      min-height: 18px;
+    }
+    .status.error { color: var(--red); }
+    details {
+      margin-top: 28px;
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      background: #fff;
+    }
+    summary {
+      cursor: pointer;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-700);
+    }
+    pre {
+      margin: 0;
+      padding: 14px;
+      border-top: 1px solid var(--gray-200);
+      background: var(--gray-50);
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--gray-900);
+    }
+    .env {
+      margin-top: 20px;
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+    footer {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 16px 40px;
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+    footer a { color: var(--indigo); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>OT Schedule Builder — Report a Bug</h1>
+    <p>Describe what went wrong and download a report to send on.</p>
+  </header>
+
+  <main>
+    <p class="intro">
+      Fill in what you can — a title is all that's required. When you're done, click
+      <strong>Download report</strong> to save a Markdown file you can email or attach, or
+      <strong>Copy to clipboard</strong> to paste it somewhere. The date and browser details
+      are filled in automatically.
+    </p>
+
+    <form id="form" autocomplete="off">
+      <label for="title">Short summary of the problem <span class="req">*</span></label>
+      <input type="text" id="title" placeholder="e.g. Group session shows the wrong students" />
+
+      <div class="row">
+        <div>
+          <label for="area">Where in the app?</label>
+          <select id="area">
+            <option>Uploading / reading files</option>
+            <option>Schedule grid &amp; editing</option>
+            <option>Other providers' overlay</option>
+            <option>Export (Excel / Calendar)</option>
+            <option>Pre-build checks</option>
+            <option>Something else</option>
+          </select>
+        </div>
+        <div>
+          <label for="severity">How bad is it?</label>
+          <select id="severity">
+            <option>Low — minor / cosmetic</option>
+            <option selected>Medium — annoying but usable</option>
+            <option>High — blocks my work / wrong data</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="steps">Steps to reproduce <span class="hint">— what did you do?</span></label>
+      <textarea id="steps" placeholder="1. Uploaded the roster and master schedule&#10;2. Clicked Generate&#10;3. Opened Tuesday 2:15pm"></textarea>
+
+      <label for="expected">What you expected to happen</label>
+      <textarea id="expected" placeholder="The group should show Aiden, Tahj, Micah."></textarea>
+
+      <label for="actual">What actually happened</label>
+      <textarea id="actual" placeholder="It showed Saniyah Martin twice."></textarea>
+
+      <label for="notes">Anything else? <span class="hint">— names, times, screenshots you'll attach separately</span></label>
+      <textarea id="notes" placeholder="Optional"></textarea>
+
+      <label for="version">App version <span class="hint">— the “v…” number in the bottom-right corner of the app</span></label>
+      <input type="text" id="version" placeholder="e.g. v32" />
+
+      <div class="actions">
+        <button type="button" class="primary" id="download">Download report (.md)</button>
+        <button type="button" class="secondary" id="copy">Copy to clipboard</button>
+        <button type="button" class="secondary" id="github">Open a GitHub issue</button>
+      </div>
+      <div class="status" id="status"></div>
+    </form>
+
+    <details id="preview-wrap">
+      <summary>Preview the report</summary>
+      <pre id="preview"></pre>
+    </details>
+
+    <p class="env" id="env"></p>
+  </main>
+
+  <footer>
+    This page works on its own — nothing you type is sent anywhere until you choose to
+    download, copy, or open an issue. Back to the
+    <a href="./index.html">schedule builder</a>.
+  </footer>
+
+  <script>
+    (function () {
+      var GITHUB_REPO = 'jck2/ot-scheduler';
+
+      var $ = function (id) { return document.getElementById(id); };
+      var fields = ['title', 'area', 'severity', 'steps', 'expected', 'actual', 'notes', 'version'];
+
+      // App URL = this page without the trailing "bug-report.html".
+      var appUrl = location.href.replace(/bug-report\.html.*$/, '') || location.origin;
+
+      function val(id) { return ($(id).value || '').trim(); }
+
+      function fmtDate(d) {
+        return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      }
+
+      function section(heading, body) {
+        return '## ' + heading + '\n' + (body ? body : '_(not provided)_') + '\n\n';
+      }
+
+      function buildMarkdown() {
+        var now = new Date();
+        var title = val('title') || 'Untitled bug report';
+        var md = '';
+        md += '# Bug Report: ' + title + '\n\n';
+        md += '**Date Reported:** ' + fmtDate(now) + '  \n';
+        md += '**App Version:** ' + (val('version') || 'unknown') + '  \n';
+        md += '**Area:** ' + val('area') + '  \n';
+        md += '**Severity:** ' + val('severity') + '\n\n';
+        md += '---\n\n';
+        md += section('Summary', title);
+        md += section('Steps to Reproduce', val('steps'));
+        md += section('Expected Result', val('expected'));
+        md += section('Actual Result', val('actual'));
+        if (val('notes')) md += section('Additional Notes', val('notes'));
+        md += '## Environment\n';
+        md += '- App URL: ' + appUrl + '\n';
+        md += '- Browser: ' + navigator.userAgent + '\n';
+        md += '- Reported: ' + now.toISOString() + '\n';
+        return md;
+      }
+
+      function slug(s) {
+        return (s || 'report').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'report';
+      }
+
+      function setStatus(msg, isError) {
+        var el = $('status');
+        el.textContent = msg;
+        el.className = 'status' + (isError ? ' error' : '');
+      }
+
+      function validate() {
+        var titleEl = $('title');
+        if (!val('title')) {
+          titleEl.classList.add('invalid');
+          titleEl.focus();
+          setStatus('Please add a short summary first.', true);
+          return false;
+        }
+        titleEl.classList.remove('invalid');
+        return true;
+      }
+
+      function refreshPreview() {
+        $('preview').textContent = buildMarkdown();
+      }
+
+      $('download').addEventListener('click', function () {
+        if (!validate()) return;
+        var md = buildMarkdown();
+        var now = new Date();
+        var yyyyMmDd = now.toISOString().slice(0, 10);
+        var name = 'bug-report-' + slug(val('area')) + '-' + yyyyMmDd + '.md';
+        var blob = new Blob([md], { type: 'text/markdown' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        setStatus('Downloaded ' + name + '.');
+      });
+
+      $('copy').addEventListener('click', function () {
+        if (!validate()) return;
+        var md = buildMarkdown();
+        var done = function () { setStatus('Report copied to clipboard.'); };
+        var fail = function () { setStatus('Could not copy automatically — open the preview below and copy it manually.', true); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(md).then(done, fail);
+        } else {
+          fail();
+        }
+      });
+
+      $('github').addEventListener('click', function () {
+        if (!validate()) return;
+        var title = encodeURIComponent('Bug: ' + val('title'));
+        var body = encodeURIComponent(buildMarkdown());
+        var issueUrl = 'https://github.com/' + GITHUB_REPO + '/issues/new?title=' + title + '&body=' + body;
+        window.open(issueUrl, '_blank', 'noopener');
+        setStatus('Opened a prefilled GitHub issue in a new tab (you may need to sign in to GitHub).');
+      });
+
+      // Keep the preview current whenever it's open.
+      fields.forEach(function (id) {
+        $(id).addEventListener('input', function () {
+          if ($('preview-wrap').open) refreshPreview();
+        });
+      });
+      $('preview-wrap').addEventListener('toggle', function () {
+        if ($('preview-wrap').open) refreshPreview();
+      });
+
+      $('env').textContent = 'Reporting from ' + appUrl;
+    })();
+  </script>
+</body>
+</html>

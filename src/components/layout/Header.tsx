@@ -19,6 +19,15 @@ export function Header() {
             Start Over
           </button>
         )}
+        <a
+          href={`${import.meta.env.BASE_URL}bug-report.html`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm text-indigo-200 hover:text-white transition-colors"
+          title="Report a problem with the app"
+        >
+          Report a bug
+        </a>
       </div>
     </header>
   );

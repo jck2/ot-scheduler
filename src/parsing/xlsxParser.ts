@@ -314,7 +314,15 @@ const STOP_WORDS = new Set([
   'push', 'pull', 'in', 'out', 'add', 'the', 'a', 'an', 'of', 'for', 'to', 'with',
 ]);
 
-const GROUP_NUM_RE = /group\s*(\d+)/i;
+// Matches a group number, tolerating a "#" and any spacing: "Group 2", "Group #2",
+// "Group#2". The "#" is what broke the old matcher — "4th Group #2" never matched
+// its own definition and fell back onto "4th Group 1".
+const GROUP_NUM_RE = /group\s*#?\s*(\d+)/i;
+// Grade ordinal with its number captured: "4th" → "4", "2nd" → "2".
+const GRADE_NUM_RE = /\b(\d+)(?:st|nd|rd|th)\b/i;
+// Generic words shared by every "Nth group" — not enough on their own to identify
+// which group a reference points at.
+const GENERIC_GROUP_WORDS = new Set(['group']);
 
 function normalizeToWords(text: string): Set<string> {
   const words = text
@@ -323,6 +331,16 @@ function normalizeToWords(text: string): Set<string> {
     .split(/\s+/)
     .filter((w) => w.length > 0 && !STOP_WORDS.has(w));
   return new Set(words);
+}
+
+function groupNumberOf(text: string): string | null {
+  const m = GROUP_NUM_RE.exec(text);
+  return m ? m[1] : null;
+}
+
+function gradeNumberOf(text: string): string | null {
+  const m = GRADE_NUM_RE.exec(text);
+  return m ? m[1] : null;
 }
 
 function expandGroupReferences(
@@ -345,33 +363,39 @@ function expandGroupReferences(
   return result;
 }
 
-function findGroupMatch(
+// Resolve a cell token like "4th Group 1", "Math HL Push in" or "2nd ELA" to the
+// members of the sidebar group it names — exact-ish, not loose keyword overlap.
+// A reference matches a group only when every one of its significant words is
+// present in the group's name AND any explicit group number / grade ordinal agrees.
+// This stops "4th Group #2" from falling back onto "4th Group 1" (they share only
+// the generic words "4th"/"group") and "2nd ELA" from matching "1st ELA".
+export function findGroupMatch(
   token: string,
   groupLookup: Map<string, string[]>
 ): string[] | null {
-  // Strategy 1: Numbered group match — e.g. "5th Group 2" matches "5th- ela group 2"
-  const numMatch = GROUP_NUM_RE.exec(token);
-  if (numMatch) {
-    const groupNum = numMatch[1];
-    const pattern = new RegExp(`group\\s*${groupNum}\\b`, 'i');
-    for (const [key, members] of groupLookup) {
-      if (pattern.test(key)) {
-        return members;
-      }
-    }
-  }
-
-  // Strategy 2: Keyword overlap — at least 2 non-trivial words in common
   const tokenWords = normalizeToWords(token);
-  if (tokenWords.size < 2) return null;
+  // Significant words: drop the generic "group" filler so e.g. "4th group 1" is
+  // identified by {4th, 1}, not by the word "group" every group shares.
+  const tokenSig = [...tokenWords].filter((w) => !GENERIC_GROUP_WORDS.has(w));
+  if (tokenSig.length === 0) return null;
+
+  const tokenGroupNum = groupNumberOf(token);
+  const tokenGrade = gradeNumberOf(token);
 
   for (const [key, members] of groupLookup) {
+    const keyGroupNum = groupNumberOf(key);
+    const keyGrade = gradeNumberOf(key);
+
+    // Explicit group numbers, when both present, must be equal — "4th Group #2"
+    // must never resolve to "4th Group 1".
+    if (tokenGroupNum && keyGroupNum && tokenGroupNum !== keyGroupNum) continue;
+    // Grade ordinals, when both present, must be equal — "4th …" ≠ "5th …".
+    if (tokenGrade && keyGrade && tokenGrade !== keyGrade) continue;
+
+    // Every significant token word must appear in the group name (containment),
+    // so a reference resolves only to a group it actually names.
     const keyWords = normalizeToWords(key);
-    let overlap = 0;
-    for (const w of tokenWords) {
-      if (keyWords.has(w)) overlap++;
-    }
-    if (overlap >= 2) {
+    if (tokenSig.every((w) => keyWords.has(w))) {
       return members;
     }
   }
